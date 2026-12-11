@@ -2,6 +2,20 @@
 
 [简体中文](README.md) · [English](README_EN.md) · [日本語](README_JA.md)
 
+## Fork 补充工具 · PMX 导入时 SDEF 准备失败
+
+针对 [上游 Issue #6](https://github.com/JDui/MMD2Unreal/issues/6) 中先出现 `SDEF source vertices have no final render corners`、随后出现 `Native SDEF preparation failed` 的情况，本分支提供[导入前处理脚本](Tools/repair_pmx_sdef.py)。仓库中的 DLL 未改动。使用已有的 [2.3.453 安装包](https://github.com/JDui/MMD2Unreal/releases/tag/v2.3.453) 即可，无需用本分支较旧的插件文件覆盖它。
+
+1. 下载 `Tools/repair_pmx_sdef.py`，使用 **Python 3.9+** 运行，无需第三方包。直接运行可用文件选择框多选 PMX（需 Tk）。命令行也可运行 `python Tools/repair_pmx_sdef.py "模型.pmx"`，加 `--check` 可只检查。
+2. 脚本在原目录生成 `模型_M2U.pmx`，沿用原贴图相对路径。原件和已有副本均不会被覆盖。若报告 `orphan SDEF 0/...`，不会生成文件。
+3. 在 UE 中把新副本导入空的内容目录，保留需要的物理和 IK 选项。核对 Output Log、后处理动画蓝图、物理资产及 IK/重定向资产。首次验证建议避开之前失败留下的同名资产。
+
+脚本仅将未被任何面引用或仅被零面积三角形引用的 SDEF 顶点改写为 BDEF2，保留双骨索引和原始权重。所有非零面积三角形上的 SDEF 均保留。顶点顺序、面索引、材质、骨骼、Morph 和物理数据不重建。脚本只解析至面索引，无法验证后续区段本身是否有效。
+
+**验证范围**：在 Issue 同名模型上，处理后零面积面以外仍有 7,729 个 SDEF 面角，孤立 SDEF 顶点由 4 降至 0。此为文件级验证，尚未在 UE 5.8.4 载入验证。若引擎另行剔除极小的非零面积三角形，或日志报错涉及无效骨骼、权重、采样预算等，脚本不会尝试修正这些情况。
+
+在仓库根目录运行 `python -m unittest discover -s Tools -v` 可执行合成数据回归测试。
+
 ## 许可证与使用范围
 
 **MMD2Unreal 中由本项目权利人拥有且有权授权的部分，采用 [PolyForm Noncommercial License 1.0.0](LICENSE) 许可，而不是 MIT 许可。商业用途不被许可。** 包括将本插件用于商业制作、客户交付、付费服务或其他营利性项目；目前不提供商业使用授权。
